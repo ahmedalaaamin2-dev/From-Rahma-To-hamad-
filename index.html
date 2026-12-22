@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahmed Alaa</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #0c2c54 0%, #040e1f 58%, #01040a 100%);
+      color: #eaf6ff;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+    #c {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      filter: drop-shadow(0 0 32px rgba(56, 189, 248, 0.28)) contrast(1.12);
+    }
+    .intro {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      background: radial-gradient(circle at center, rgba(14, 165, 233, 0.2), rgba(2, 6, 15, 0.96));
+      z-index: 20; transition: opacity 0.5s ease, visibility 0.5s ease; padding: 20px;
+    }
+    .intro.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .card {
+      width: min(420px, 92vw);
+      background: rgba(6, 20, 42, 0.9);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 24px; padding: 30px 24px; text-align: center;
+      box-shadow: 0 20px 60px rgba(2, 132, 199, 0.25);
+      backdrop-filter: blur(12px);
+    }
+    .card h1 { font-size: 1.8rem; color: #bae6fd; margin-bottom: 10px; }
+    .card p { line-height: 1.8; color: #dff2ff; margin-bottom: 22px; }
+    .btn {
+      border: 0; border-radius: 999px; padding: 11px 28px; font-weight: 700;
+      color: #031326; background: linear-gradient(135deg, #38bdf8, #93c5fd);
+      cursor: pointer; box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+    }
+    .hud {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 12px; z-index: 10; flex-wrap: wrap; justify-content: center;
+    }
+    .chip {
+      background: linear-gradient(180deg, rgba(15, 45, 84, 0.85), rgba(4, 15, 33, 0.94));
+      border: 1px solid rgba(125, 211, 252, 0.5);
+      color: #e0f2fe; padding: 9px 18px; border-radius: 999px; cursor: pointer;
+      font-size: 0.88rem; backdrop-filter: blur(8px);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .chip:hover {
+      transform: translateY(-3px) scale(1.04);
+      box-shadow: 0 0 26px rgba(125, 211, 252, 0.5);
+    }
+    .modal {
+      position: fixed; inset: 0; display: none; place-items: center;
+      background: rgba(1, 6, 16, 0.75); backdrop-filter: blur(6px); z-index: 30; padding: 20px;
+    }
+    .modal.open { display: grid; }
+    .modal-card {
+      width: min(390px, 92vw); background: #071b38;
+      border: 1px solid rgba(125, 211, 252, 0.45); border-radius: 22px;
+      padding: 26px; text-align: center;
+    }
+    .modal-card h2 { color: #7dd3fc; margin-bottom: 10px; }
+    .modal-card p { line-height: 1.85; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="intro" id="intro">
+    <div class="card">
+      <h1>Ahmed Alaa</h1>
+      <p>Happy birthday hamad — مجرة زرقاء خاصة ليك ولأسره حمد.</p>
+      <button class="btn" id="enterBtn">ادخل إلى الكون</button>
+    </div>
+  </div>
+
+  <div class="hud" id="hud"></div>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <h2 id="mTitle"></h2>
+      <p id="mBody"></p>
+      <button class="btn" id="mClose">رجوع</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    let w, h, dpr;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    const arms = 4;
+    const stars = Array.from({ length: 950 }, (_, i) => {
+      const arm = i % arms;
+      const dist = Math.pow(Math.random(), 0.72);
+      const baseAngle = (arm * Math.PI * 2) / arms + dist * 3.8;
+      const spread = (Math.random() - 0.5) * (0.35 + dist * 0.65);
+      return {
+        angle: baseAngle + spread,
+        dist,
+        speed: 0.0018 + (1 - dist) * 0.0022,
+        size: 0.6 + Math.random() * 2.1,
+        alpha: 0.35 + Math.random() * 0.65,
+        hue: 192 + dist * 36 + (Math.random() - 0.5) * 14
+      };
+    });
+
+    const heartDots = Array.from({ length: 420 }, () => {
+      const t = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random());
+      const x = 16 * Math.pow(Math.sin(t), 3) * r;
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * r;
+      return { x, y, size: 0.8 + Math.random() * 2.2, alpha: 0.35 + Math.random() * 0.65 };
+    });
+
+    const phrases = [
+      "Happy birthday hamad",
+      "I love you hamad",
+      "بحبك يا ام حمد",
+      "Happy birthday hamad",
+      "I love you hamad",
+      "بحبك يا ام حمد"
+    ];
+
+    const messages = [
+      { title: "رسالة 1", body: "Happy birthday hamad، كل سنة وأنت طيب وبألف خير، ربنا يسعدك ويحقق لك كل اللي بتتمناه." },
+      { title: "رسالة 2", body: "I love you hamad، وجودك دايمًا مصدر قوة وفرحة وراحة لينا." },
+      { title: "رسالة 3", body: "بحبك يا ام حمد، ربنا يحفظك ويخليكي لينا دايمًا." }
+    ];
+
+    const hud = document.getElementById("hud");
+    const modal = document.getElementById("modal");
+    messages.forEach((m) => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = m.title;
+      b.onclick = () => {
+        document.getElementById("mTitle").textContent = m.title;
+        document.getElementById("mBody").textContent = m.body;
+        modal.classList.add("open");
+      };
+      hud.appendChild(b);
+    });
+    document.getElementById("mClose").onclick = () => modal.classList.remove("open");
+    document.getElementById("enterBtn").onclick = () => document.getElementById("intro").classList.add("hidden");
+
+    let pointerX = 0;
+    window.addEventListener("pointermove", (e) => {
+      pointerX = (e.clientX / w - 0.5) * 0.25;
+    });
+
+    let t = 0;
+    function loop() {
+      t += 0.01;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.5 + pointerX * 80;
+      const cy = h * 0.48;
+      const radiusMax = Math.min(w, h) * 0.44;
+
+      // سديم أزرق ناعم في الخلفية
+      const nebula = ctx.createRadialGradient(cx, cy, 10, cx, cy, radiusMax * 1.15);
+      nebula.addColorStop(0, "rgba(56, 189, 248, 0.24)");
+      nebula.addColorStop(0.45, "rgba(29, 78, 216, 0.12)");
+      nebula.addColorStop(1, "rgba(2, 6, 23, 0)");
+      ctx.fillStyle = nebula;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radiusMax * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // نجوم المجرة الحلزونية
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const s of stars) {
+        s.angle += s.speed;
+        const r = s.dist * radiusMax;
+        const x = cx + Math.cos(s.angle) * r;
+        const y = cy + Math.sin(s.angle) * r * 0.46;
+        ctx.beginPath();
+        ctx.arc(x, y, s.size, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${s.hue}, 95%, 72%, ${s.alpha})`;
+        ctx.fill();
+      }
+
+      // قلب غباري مضيء
+      const pulse = 1 + Math.sin(t * 2.4) * 0.07;
+      const heartScale = Math.min(w, h) * 0.0062 * pulse;
+      for (const p of heartDots) {
+        const x = cx + p.x * heartScale;
+        const y = cy - 12 + p.y * heartScale + Math.sin(t * 1.8) * 5;
+        ctx.beginPath();
+        ctx.arc(x, y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(125, 211, 252, ${p.alpha})`;
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // عبارات حول المجرة بدون تداخل
+      ctx.save();
+      ctx.font = "700 17px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      phrases.forEach((phrase, i) => {
+        const ang = t * 0.35 + (i * Math.PI * 2) / phrases.length;
+        const rx = radiusMax * 0.96;
+        const ry = radiusMax * 0.43;
+        const x = cx + Math.cos(ang) * rx;
+        const y = cy + Math.sin(ang) * ry;
+        const depth = (Math.sin(ang) + 1) * 0.5;
+
+        ctx.globalAlpha = 0.45 + depth * 0.55;
+        ctx.shadowColor = "rgba(56, 189, 248, 0.9)";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fillText(phrase, x, y);
+      });
+      ctx.restore();
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
